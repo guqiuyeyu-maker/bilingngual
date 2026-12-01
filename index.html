@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>나의 할 일 / 我的待办事项</title>
+  <style>
+    :root {
+      --bg: #f5f6f8;
+      --surface: #ffffff;
+      --surface-subtle: #f9fafb;
+      --border: #e5e7eb;
+      --border-focus: #18181b;
+      --text-primary: #18181b;
+      --text-secondary: #6b7280;
+      --text-muted: #9ca3af;
+      --accent: #18181b;
+      --accent-hover: #27272a;
+      --accent-text: #ffffff;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --danger-border: #fecaca;
+      --success: #16a34a;
+      --radius-lg: 16px;
+      --radius-md: 10px;
+      --radius-sm: 8px;
+      --shadow-card: 0 10px 30px -10px rgba(0, 0, 0, 0.08), 0 1px 3px rgba(0, 0, 0, 0.04);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "PingFang SC", "Microsoft YaHei", "Noto Sans KR", "Noto Sans SC", sans-serif;
+      background-color: var(--bg);
+      color: var(--text-primary);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 48px 16px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 620px;
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+      padding: 32px 28px;
+    }
+
+    .app-header {
+      margin-bottom: 24px;
+    }
+
+    .app-title {
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+
+    .app-subtitle {
+      margin-top: 6px;
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+    }
+
+    .todo-form {
+      display: flex;
+      gap: 10px;
+    }
+
+    .todo-input {
+      flex: 1;
+      min-width: 0;
+      height: 44px;
+      padding: 0 14px;
+      font-size: 0.9375rem;
+      font-family: inherit;
+      color: var(--text-primary);
+      background-color: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      outline: none;
+      transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .todo-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .todo-input:focus {
+      background-color: var(--surface);
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 3px rgba(24, 24, 27, 0.08);
+    }
+
+    .todo-input.is-invalid {
+      border-color: var(--danger);
+      box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.1);
+    }
+
+    .add-btn {
+      height: 44px;
+      padding: 0 18px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      font-family: inherit;
+      color: var(--accent-text);
+      background-color: var(--accent);
+      border: none;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .add-btn:hover {
+      background-color: var(--accent-hover);
+    }
+
+    .add-btn:active {
+      transform: scale(0.98);
+    }
+
+    .error-message {
+      margin-top: 8px;
+      font-size: 0.8125rem;
+      color: var(--danger);
+      min-height: 20px;
+      display: none;
+    }
+
+    .error-message.is-visible {
+      display: block;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 22px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .filter-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .filter-btn {
+      padding: 6px 12px;
+      font-size: 0.8125rem;
+      font-weight: 500;
+      font-family: inherit;
+      color: var(--text-secondary);
+      background-color: transparent;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .filter-btn:hover {
+      color: var(--text-primary);
+      background-color: var(--surface-subtle);
+    }
+
+    .filter-btn.is-active {
+      color: var(--text-primary);
+      background-color: var(--surface-subtle);
+      border-color: var(--border);
+      font-weight: 600;
+    }
+
+    .stats-text {
+      font-size: 0.8125rem;
+      color: var(--text-secondary);
+    }
+
+    .todo-list {
+      list-style: none;
+      margin-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .todo-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .todo-item:hover {
+      border-color: #d1d5db;
+      background-color: var(--surface-subtle);
+    }
+
+    .todo-item.is-completed {
+      background-color: var(--surface-subtle);
+    }
+
+    .todo-label {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex: 1;
+      min-width: 0;
+      cursor: pointer;
+    }
+
+    .todo-checkbox {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 20px;
+      height: 20px;
+      flex-shrink: 0;
+      border: 1.5px solid #d1d5db;
+      border-radius: 6px;
+      background-color: var(--surface);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .todo-checkbox:hover {
+      border-color: var(--accent);
+    }
+
+    .todo-checkbox:checked {
+      background-color: var(--accent);
+      border-color: var(--accent);
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23ffffff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='3.5 8.5 6.5 11.5 12.5 5'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: center;
+      background-size: 13px 13px;
+    }
+
+    .todo-checkbox:focus-visible {
+      outline: 2px solid var(--border-focus);
+      outline-offset: 2px;
+    }
+
+    .todo-text {
+      font-size: 0.9375rem;
+      color: var(--text-primary);
+      word-break: break-word;
+      transition: color 0.15s ease;
+    }
+
+    .todo-item.is-completed .todo-text {
+      color: var(--text-muted);
+      text-decoration: line-through;
+    }
+
+    .delete-btn {
+      flex-shrink: 0;
+      padding: 6px 10px;
+      font-size: 0.75rem;
+      font-weight: 500;
+      font-family: inherit;
+      color: var(--text-secondary);
+      background-color: transparent;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .delete-btn:hover {
+      color: var(--danger);
+      background-color: var(--danger-bg);
+      border-color: var(--danger-border);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 44px 16px;
+      color: var(--text-secondary);
+      display: none;
+    }
+
+    .empty-state.is-visible {
+      display: block;
+    }
+
+    .empty-title {
+      font-size: 0.9375rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 6px;
+    }
+
+    .empty-desc {
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+    }
+
+    .app-footer {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      display: none;
+      justify-content: flex-end;
+    }
+
+    .app-footer.is-visible {
+      display: flex;
+    }
+
+    .clear-btn {
+      padding: 6px 12px;
+      font-size: 0.8125rem;
+      font-weight: 500;
+      font-family: inherit;
+      color: var(--text-secondary);
+      background-color: transparent;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .clear-btn:hover {
+      color: var(--danger);
+      background-color: var(--danger-bg);
+      border-color: var(--danger-border);
+    }
+
+    @media (max-width: 520px) {
+      body {
+        padding: 20px 12px;
+      }
+
+      .app-container {
+        padding: 24px 18px;
+      }
+
+      .todo-form {
+        flex-direction: column;
+      }
+
+      .add-btn {
+        width: 100%;
+      }
+
+      .todo-item {
+        padding: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app-container">
+    <header class="app-header">
+      <h1 class="app-title">나의 할 일 / 我的待办事项</h1>
+      <p class="app-subtitle">오늘의 할 일을 깔끔하게 관리하세요 / 简洁高效地管理今日待办</p>
+    </header>
+
+    <form id="todoForm" class="todo-form" novalidate>
+      <input
+        id="todoInput"
+        class="todo-input"
+        type="text"
+        maxlength="200"
+        placeholder="할 일을 입력하세요 / 请输入待办事项"
+        aria-label="할 일을 입력하세요 / 请输入待办事项"
+        autocomplete="off"
+      />
+      <button type="submit" class="add-btn">추가 / 添加</button>
+    </form>
+    <p id="errorMessage" class="error-message" role="alert" aria-live="polite"></p>
+
+    <section class="toolbar" aria-label="목록 필터 및 상태 / 列表筛选与状态">
+      <div class="filter-group" role="tablist" aria-label="상태 필터 / 状态筛选">
+        <button type="button" class="filter-btn is-active" data-filter="all" role="tab" aria-selected="true">전체 / 全部</button>
+        <button type="button" class="filter-btn" data-filter="active" role="tab" aria-selected="false">진행 중 / 进行中</button>
+        <button type="button" class="filter-btn" data-filter="completed" role="tab" aria-selected="false">완료 / 已完成</button>
+      </div>
+      <span id="statsText" class="stats-text">남은 할 일 0 · 완료 0 / 待办 0 · 已完成 0</span>
+    </section>
+
+    <ul id="todoList" class="todo-list" aria-live="polite"></ul>
+
+    <div id="emptyState" class="empty-state">
+      <p id="emptyTitle" class="empty-title">등록된 할 일이 없습니다 / 暂无待办事项</p>
+      <p id="emptyDesc" class="empty-desc">위 입력창에서 새로운 할 일을 추가해 보세요 / 请在上方输入框中添加新的待办事项</p>
+    </div>
+
+    <footer id="appFooter" class="app-footer">
+      <button id="clearCompletedBtn" type="button" class="clear-btn">완료 항목 삭제 / 清除已完成</button>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = "bilingual_todo_items_v1";
+
+      const MESSAGES = {
+        emptyInputError: "할 일을 입력해 주세요 / 请输入待办事项",
+        storageLoadError: "저장된 데이터를 불러오지 못했습니다 / 无法读取本地存储数据",
+        storageSaveError: "데이터 저장에 실패했습니다 / 本地保存失败",
+        emptyAllTitle: "등록된 할 일이 없습니다 / 暂无待办事项",
+        emptyAllDesc: "위 입력창에서 새로운 할 일을 추가해 보세요 / 请在上方输入框中添加新的待办事项",
+        emptyFilterTitle: "해당하는 할 일이 없습니다 / 暂无符合条件的待办事项",
+        emptyFilterDesc: "다른 필터를 선택하거나 새 할 일을 추가해 보세요 / 请切换筛选条件或添加新的待办事项",
+        deleteLabel: "삭제 / 删除",
+        checkboxAriaPrefix: "완료 여부 전환 / 切换完成状态"
+      };
+
+      const todoForm = document.getElementById("todoForm");
+      const todoInput = document.getElementById("todoInput");
+      const errorMessage = document.getElementById("errorMessage");
+      const todoList = document.getElementById("todoList");
+      const emptyState = document.getElementById("emptyState");
+      const emptyTitle = document.getElementById("emptyTitle");
+      const emptyDesc = document.getElementById("emptyDesc");
+      const statsText = document.getElementById("statsText");
+      const filterButtons = document.querySelectorAll(".filter-btn");
+      const appFooter = document.getElementById("appFooter");
+      const clearCompletedBtn = document.getElementById("clearCompletedBtn");
+
+      let currentFilter = "all";
+      let todos = loadTodos();
+
+      function loadTodos() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return [];
+          const parsed = JSON.parse(raw);
+          if (!Array.isArray(parsed)) return [];
+          return parsed.filter(
+            (item) =>
+              item &&
+              typeof item.id === "string" &&
+              typeof item.text === "string" &&
+              typeof item.completed === "boolean"
+          );
+        } catch (_err) {
+          showError(MESSAGES.storageLoadError);
+          return [];
+        }
+      }
+
+      function saveTodos() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(todos));
+          return true;
+        } catch (_err) {
+          showError(MESSAGES.storageSaveError);
+          return false;
+        }
+      }
+
+      function showError(msg) {
+        errorMessage.textContent = msg;
+        errorMessage.classList.add("is-visible");
+        todoInput.classList.add("is-invalid");
+      }
+
+      function clearError() {
+        errorMessage.textContent = "";
+        errorMessage.classList.remove("is-visible");
+        todoInput.classList.remove("is-invalid");
+      }
+
+      function createId() {
+        if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+          return crypto.randomUUID();
+        }
+        return Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
+      }
+
+      function addTodo(rawText) {
+        const text = rawText.trim();
+        if (!text) {
+          showError(MESSAGES.emptyInputError);
+          todoInput.focus();
+          return;
+        }
+
+        clearError();
+        todos.unshift({
+          id: createId(),
+          text: text,
+          completed: false,
+          createdAt: Date.now()
+        });
+
+        saveTodos();
+        todoInput.value = "";
+        todoInput.focus();
+        render();
+      }
+
+      function toggleTodo(id) {
+        todos = todos.map((item) =>
+          item.id === id ? { ...item, completed: !item.completed } : item
+        );
+        saveTodos();
+        render();
+      }
+
+      function deleteTodo(id) {
+        todos = todos.filter((item) => item.id !== id);
+        saveTodos();
+        render();
+      }
+
+      function clearCompleted() {
+        todos = todos.filter((item) => !item.completed);
+        saveTodos();
+        render();
+      }
+
+      function getFilteredTodos() {
+        if (currentFilter === "active") {
+          return todos.filter((item) => !item.completed);
+        }
+        if (currentFilter === "completed") {
+          return todos.filter((item) => item.completed);
+        }
+        return todos;
+      }
+
+      function updateStats() {
+        const completedCount = todos.filter((item) => item.completed).length;
+        const activeCount = todos.length - completedCount;
+
+        statsText.textContent = `남은 할 일 ${activeCount} · 완료 ${completedCount} / 待办 ${activeCount} · 已完成 ${completedCount}`;
+        appFooter.classList.toggle("is-visible", completedCount > 0);
+      }
+
+      function render() {
+        const visibleTodos = getFilteredTodos();
+        todoList.innerHTML = "";
+
+        if (visibleTodos.length === 0) {
+          const isCompletelyEmpty = todos.length === 0;
+          emptyTitle.textContent = isCompletelyEmpty
+            ? MESSAGES.emptyAllTitle
+            : MESSAGES.emptyFilterTitle;
+          emptyDesc.textContent = isCompletelyEmpty
+            ? MESSAGES.emptyAllDesc
+            : MESSAGES.emptyFilterDesc;
+          emptyState.classList.add("is-visible");
+        } else {
+          emptyState.classList.remove("is-visible");
+
+          const fragment = document.createDocumentFragment();
+          visibleTodos.forEach((item) => {
+            const li = document.createElement("li");
+            li.className = "todo-item" + (item.completed ? " is-completed" : "");
+
+            const label = document.createElement("label");
+            label.className = "todo-label";
+
+            const checkbox = document.createElement("input");
+            checkbox.type = "checkbox";
+            checkbox.className = "todo-checkbox";
+            checkbox.checked = item.completed;
+            checkbox.setAttribute("aria-label", `${MESSAGES.checkboxAriaPrefix}: ${item.text}`);
+            checkbox.addEventListener("change", () => toggleTodo(item.id));
+
+            const span = document.createElement("span");
+            span.className = "todo-text";
+            span.textContent = item.text;
+
+            label.appendChild(checkbox);
+            label.appendChild(span);
+
+            const deleteBtn = document.createElement("button");
+            deleteBtn.type = "button";
+            deleteBtn.className = "delete-btn";
+            deleteBtn.textContent = MESSAGES.deleteLabel;
+            deleteBtn.setAttribute("aria-label", `${MESSAGES.deleteLabel}: ${item.text}`);
+            deleteBtn.addEventListener("click", () => deleteTodo(item.id));
+
+            li.appendChild(label);
+            li.appendChild(deleteBtn);
+            fragment.appendChild(li);
+          });
+
+          todoList.appendChild(fragment);
+        }
+
+        updateStats();
+      }
+
+      todoForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        addTodo(todoInput.value);
+      });
+
+      todoInput.addEventListener("input", () => {
+        if (errorMessage.classList.contains("is-visible") && todoInput.value.trim()) {
+          clearError();
+        }
+      });
+
+      filterButtons.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          currentFilter = btn.dataset.filter || "all";
+          filterButtons.forEach((b) => {
+            const isActive = b === btn;
+            b.classList.toggle("is-active", isActive);
+            b.setAttribute("aria-selected", String(isActive));
+          });
+          render();
+        });
+      });
+
+      clearCompletedBtn.addEventListener("click", clearCompleted);
+
+      render();
+    })();
+  </script>
+</body>
+</html>
